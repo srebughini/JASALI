@@ -346,3 +346,71 @@ describe('GasMixture.updateGasState() refreshes temperature-dependent properties
     });
   }
 });
+
+describe('GasMixture with mass fractions', function () {
+  const makeState = () => GasState({ temperature: 393.15, pressure: 4e5 });
+  const mass = (composition) => GasMixture({
+    gasState: makeState(),
+    mixtureComposition: composition,
+    compositionType: "mass"
+  });
+  const close = (a, b, tolerance) => {
+    const relativeError = Math.abs(a - b) / (Math.abs(b) || 1);
+    assert.ok(relativeError < tolerance, 'expected ' + b + ', got ' + a);
+  };
+
+  it('matches the equivalent mole fractions', function () {
+    const mixture = mass({ H2: 0.007691028712670252, O2: 0.24416501931761103, N2: 0.7481439519697187 });
+    [0.1, 0.2, 0.7].forEach((expected, i) => close(mixture.getMoleFraction()[i], expected, 1e-12));
+    RunAssertForFloat(mixture.getMolecularWeight(), 26.210798, 6);
+  });
+
+  it('normalizes mass fractions that do not sum to 1', function () {
+    const mixture = mass({ H2: 0.1, O2: 0.2, N2: 0.2 });
+    [0.2, 0.4, 0.4].forEach((expected, i) => close(mixture.getMassFraction()[i], expected, 1e-10));
+    [0.7874516353450843, 0.0992167207932453, 0.11333164386167018].forEach((expected, i) => close(mixture.getMoleFraction()[i], expected, 1e-10));
+    close(mixture.getMolecularWeight(), 7.937040013297244, 1e-10);
+    close(mixture.getMassFraction().reduce((a, b) => a + b, 0), 1, 1e-10);
+  });
+
+  it('gives the same properties for scaled mass fractions and the matching mole fractions', function () {
+    const a = mass({ H2: 0.1, O2: 0.2, N2: 0.2 });
+    const b = mass({ H2: 0.2, O2: 0.4, N2: 0.4 });
+    const c = GasMixture({
+      gasState: makeState(),
+      mixtureComposition: { H2: 0.7874516353450843, O2: 0.0992167207932453, N2: 0.11333164386167018 },
+      compositionType: "mole"
+    });
+    ["getViscosity", "getThermalConductivity", "getDensity", "getMolecularWeight", "getMixtureDiffusion"].forEach((property) => {
+      if (typeof a[property] !== "function") return;
+      const reference = a[property]();
+      if (Array.isArray(reference)) {
+        reference.forEach((value, i) => {
+          close(b[property]()[i], value, 1e-12);
+          close(c[property]()[i], value, 1e-12);
+        });
+      } else {
+        close(b[property](), reference, 1e-12);
+        close(c[property](), reference, 1e-12);
+      }
+    });
+  });
+
+  it('accepts a zero for one species', function () {
+    const mixture = mass({ H2: 0, O2: 0.5, N2: 0.5 });
+    close(mixture.getMassFraction().reduce((a, b) => a + b, 0), 1, 1e-12);
+  });
+
+  const invalidFinite = "Mass fractions must be finite, non-negative numbers";
+  [
+    ["a negative value", { H2: -0.1, O2: 0.5, N2: 0.6 }, invalidFinite],
+    ["NaN", { H2: NaN, O2: 0.5, N2: 0.5 }, invalidFinite],
+    ["Infinity", { H2: Infinity, O2: 0.5, N2: 0.5 }, invalidFinite],
+    ["a non-number value", { H2: "0.1", O2: 0.5, N2: 0.5 }, invalidFinite],
+    ["an all-zero composition", { H2: 0, O2: 0, N2: 0 }, "Sum of mass fractions must be greater than zero"]
+  ].forEach(([name, composition, message]) => {
+    it('rejects ' + name + ' with an AsaliError', function () {
+      assert.throws(() => mass(composition), (error) => error.name === "AsaliError" && error.message === message);
+    });
+  });
+});

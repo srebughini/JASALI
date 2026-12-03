@@ -491,6 +491,7 @@ export function GasMixture({
         _molecularWeight = compositionArray.map(compositionDictionary => compositionDictionary.value * compositionDictionary.specie.getMolecularWeight()).reduce((a, b) => a + b, 0);
         _massFraction = compositionArray.map(compositionDictionary => compositionDictionary.value * compositionDictionary.specie.getMolecularWeight() / _molecularWeight);
     } else if (_compositionType == Fractions.MASS) {
+        // Mass fractions are always normalized (y_i / sum(y)), so the input does not need to sum to 1.
         let compositionArray = new Array(_numberOfSpecies);
 
         for (let i = 0; i < _numberOfSpecies; i++) {
@@ -498,14 +499,23 @@ export function GasMixture({
                 name: _speciesName[i],
                 gasState: gasState
             });
-            _massFraction[i] = mixtureComposition[_speciesName[i]];
+            const value = mixtureComposition[_speciesName[i]];
+            if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+                throw new AsaliError("Mass fractions must be finite, non-negative numbers");
+            }
             compositionArray[i] = {
                 "specie": _species[i],
-                "value": _massFraction[i]
+                "value": value
             };
         }
-        _molecularWeight = compositionArray.map(compositionDictionary => compositionDictionary.value / compositionDictionary.specie.getMolecularWeight()).reduce((a, b) => a + b, 0);
-        _moleFraction = compositionArray.map(compositionDictionary => compositionDictionary.value / compositionDictionary.specie.getMolecularWeight() / _mixtureMolecularWeight);
+        const massSum = compositionArray.map(compositionDictionary => compositionDictionary.value).reduce((a, b) => a + b, 0);
+        if (!(massSum > 0)) {
+            throw new AsaliError("Sum of mass fractions must be greater than zero");
+        }
+        _massFraction = compositionArray.map(compositionDictionary => compositionDictionary.value / massSum);
+        const inverseMolecularWeight = compositionArray.map((compositionDictionary, i) => _massFraction[i] / compositionDictionary.specie.getMolecularWeight()).reduce((a, b) => a + b, 0);
+        _molecularWeight = 1. / inverseMolecularWeight;
+        _moleFraction = compositionArray.map((compositionDictionary, i) => _massFraction[i] / compositionDictionary.specie.getMolecularWeight() * _molecularWeight);
     }
 
     if (Math.abs(_moleFraction.reduce((a, b) => a + b, 0) - 1.) > 1e-08) {

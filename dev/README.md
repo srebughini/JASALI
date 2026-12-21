@@ -1,11 +1,25 @@
-# Developer section
-This section is for those are developing **J**a**S**ali.
-## How to create the bundle version
-To enable the use of **J**a**S**ali on the **front-end** of webapp, we crate a **bundle** version. It can be created by using [browserify](https://browserify.org/) with the plug in [esmify](https://github.com/mattdesl/esmify). The command to create it is:
+# Developer guide
 
-```
-browserify src/jasali.js -p esmify -s jasali -o jasali.js
+## Build the browser bundle
+
+Run these commands from the repository root after installing the dependencies with `npm install`.
+
+For the standard build, run:
+
+```sh
+npm run build
 ```
 
-## How to test the bundle version
-To test the bundle version of **J**a**S**ali, we develop a simple **HTML** code that can be run on any brower. You can find it in [here](index.html). The expected value for the gas mixture density is: 5.453e-1.
+This uses esbuild and writes `jasali.js` to the repository root.
+
+For a plain HTML frontend or a static site (including GitHub Pages), the separate Browserify build with the esmify plugin is also supported:
+
+```sh
+npx browserify src/jasali.js -p esmify -s jasali -o jasali.js
+```
+
+This command also writes `jasali.js` to the repository root, overwriting the previous bundle if present.
+
+## Try the bundle
+
+After either build, open the [example page](index.html) in a browser. It loads the root-level bundle and displays a gas mixture density of about `5.453e-1`.

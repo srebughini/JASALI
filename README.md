@@ -102,7 +102,7 @@ let x = mixture.calculateChemicalEquilibriumTP()
 ```
 ### 2.4 HTML frontend
 
-This examples shows how to use **J**a**S**ali from a pure frontend HTML file:
+Build `jasali.js` from the repository root with `npm run build`; see the [developer guide](dev/README.md) for the separate static-site bundling workflow. Place the bundle beside the HTML file as shown below:
 ```html
 <script type="text/javascript" src="./jasali.js"></script>
 

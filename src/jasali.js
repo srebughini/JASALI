@@ -482,7 +482,11 @@ export function GasMixture({
                 name: _speciesName[i],
                 gasState: gasState
             });
-            _moleFraction[i] = mixtureComposition[_speciesName[i]];
+            const value = mixtureComposition[_speciesName[i]];
+            if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+                throw new AsaliError("Mole fractions must be finite, non-negative numbers");
+            }
+            _moleFraction[i] = value;
             compositionArray[i] = {
                 "specie": _species[i],
                 "value": _moleFraction[i]

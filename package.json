@@ -1,6 +1,10 @@
 {
   "name": "jasali",
   "version": "2.3.4",
+  "files": [
+    "src/**",
+    "jasali.js"
+  ],
   "main": "./src/jasali.js",
   "types": "./src/jasali.d.ts",
   "repository": {
@@ -46,15 +50,13 @@
   "type": "module",
   "dependencies": {
     "@chemistry/elements": "^2.9.0",
-    "core-js": "^3.23.3",
-    "mathjs": "^9.5.2",
-    "mocha": "^10.2.0",
-    "require": "^0.4.4"
+    "mathjs": "^9.5.2"
   },
   "devDependencies": {
     "browser-resolve": "^2.0.0",
     "browserify": "^17.0.1",
     "esmify": "^2.1.1",
-    "esbuild": "^0.28.0"
+    "esbuild": "^0.28.0",
+    "mocha": "^10.2.0"
   }
 }
